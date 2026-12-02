@@ -1,28 +1,51 @@
 # KSP Assistant Bridge 0.1.2
 
-Мод чтения данных KSP 1.12.x / RSS / RO / RP-1 и MCP-сервер для ассистента. Игру и MCP можно запускать на разных компьютерах. Ключ OpenAI API не требуется.
+A read-only data bridge for KSP 1.12.x / RSS / RO / RP-1 and an MCP server for an
+assistant. The game and MCP server can run on separate computers. No OpenAI API
+key is required.
 
-## Установка на игровой Windows
+## Installation on the Windows gaming PC
 
-1. Закрой KSP. Распакуй `KSPAssistantBridge-0.1.2.zip` в отдельную папку.
-2. Запусти `Install.cmd`, подтверди запрос Windows и выбери каталог, содержащий `KSP_x64.exe`.
-3. Установщик копирует только две DLL этого мода, сохраняет/создаёт токен, резервирует HTTP URL для текущего пользователя и добавляет правило Windows Firewall: порт 18712, процесс KSP, доступ только из локальной подсети.
-4. Запусти KSP и загрузи карьеру. Кнопка **KSP Bridge** справа внизу показывает состояние сервера и время работы коллектора.
-5. Файл подключения создаётся в `Ships/Script/ksp-bridge-connection.json`. Скопируй его на Mac и выполни `python3 scripts/configure_client.py /path/to/ksp-bridge-connection.json`. Если общая папка смонтирована как `/Volumes/script`, можно импортировать файл прямо оттуда. Импорт сохраняет `settings.local.json` с правами 0600 и не печатает токен.
+1. Close KSP. Extract `KSPAssistantBridge-0.1.2.zip` into a separate folder.
+2. Run `Install.cmd`, accept the Windows prompt and select the directory
+   containing `KSP_x64.exe`.
+3. The installer copies only this mod's two DLLs, preserves or creates the token,
+   reserves the HTTP URL for the current user and adds a Windows Firewall rule:
+   port 18712, the KSP process, local subnet access only.
+4. Start KSP and load a career. The **KSP Bridge** button at the bottom right
+   shows server status and collector timing.
+5. A connection file is created at `Ships/Script/ksp-bridge-connection.json`.
+   Copy it to the Mac and run
+   `python3 scripts/configure_client.py /path/to/ksp-bridge-connection.json`.
+   If the shared folder is mounted at `/Volumes/script`, import the file directly
+   from there. Import saves `settings.local.json` with permissions 0600 and does
+   not print the token.
 
-Установщик не меняет другие моды, сохранения и корабли. Пароль/токен не выводится в игровой лог. Файл подключения содержит токен; не публикуй его. Администратор нужен только для URL reservation и firewall, сама игра работает без повышения прав.
+The installer does not change other mods, saves or craft. Passwords/tokens are
+not written to the game log. The connection file contains the token; do not
+publish it. Administrator rights are required only for the URL reservation and
+firewall rule; the game itself runs without elevation.
 
-Для другого каталога или DNS-имени можно запускать:
+To specify a different directory or DNS name:
 
 ```powershell
 .\install-windows.ps1 -KspRoot 'D:\Games\KSP' -ConnectionHost 'dev-win.local'
 ```
 
-Установщик по умолчанию включает `listenAddress = lan` и экспортирует URL с именем ПК (`<имя>.local`). Bridge не привязывается к одному IP, а Mac находит текущий адрес по имени. Для сети с другим DNS-суффиксом укажи `-ConnectionHost` с именем, которое разрешается на Mac. При обновлении с версии с фиксированным IP установщик заменяет адрес в правиле Firewall. После обновления клиенту нужно один раз импортировать новый URL.
+By default, the installer enables `listenAddress = lan` and exports a URL using
+the PC's hostname (`<name>.local`). The bridge is not tied to one IP address; the
+Mac resolves the current address by name. For a network using another DNS suffix,
+set `-ConnectionHost` to a name resolvable on the Mac. When upgrading from a
+fixed-IP version, the installer replaces the address in the firewall rule.
+Import the new URL into the client once after updating.
 
-При ручной установке LAN зарезервируй `http://*:18712/api/v1/` для пользователя KSP и ограничь порт 18712 локальной подсетью в Windows Firewall. Включение LAN требует `allowRemote = True`. Без настроек мод слушает только loopback. Опция установщика `-ListenAddress` с конкретным IP сохраняет режим фиксированного адреса.
+For manual LAN setup, reserve `http://*:18712/api/v1/` for the KSP user and
+restrict port 18712 to the local subnet in Windows Firewall. LAN access requires
+`allowRemote = True`. Without configuration, the mod listens on loopback only.
+Passing a specific IP through the installer's `-ListenAddress` option retains
+fixed-address mode.
 
-## MCP на Mac
+## MCP on the Mac
 
 ```sh
 python3 -m venv .venv
@@ -30,9 +53,13 @@ python3 -m venv .venv
 .venv/bin/python -m ksp_assistant.server --config /ABSOLUTE/PATH/KSPAssistantBridge/settings.local.json
 ```
 
-Последняя команда — stdio MCP, а не интерактивная консоль. Клиент MCP запускает её сам. Если игра ещё не установлена или токен не появился, MCP всё равно стартует, а `get_connection_status` объясняет, чего не хватает. JSON перечитывается при запросах: токен можно обновить без перезапуска MCP.
+The last command starts a stdio MCP server, not an interactive console. The MCP
+client launches it automatically. If the game is not installed yet or no token
+has been created, MCP still starts and `get_connection_status` explains what is
+missing. JSON configuration is reread on requests, so the token can be updated
+without restarting MCP.
 
-Конфигурация Codex:
+Codex configuration:
 
 ```toml
 [mcp_servers.ksp-assistant]
@@ -42,55 +69,99 @@ args = ["-m", "ksp_assistant.server", "--config", "/ABSOLUTE/PATH/KSPAssistantBr
 PYTHONPATH = "/ABSOLUTE/PATH/KSPAssistantBridge/mcp_server/src"
 ```
 
-Проверка: сначала `get_connection_status`, затем `get_capabilities` и `get_career_snapshot`. В VAB — `get_editor_craft`, `get_part_details`, `analyze_craft`; в полёте — `get_vessel_telemetry` и `get_flight_events`.
+Check `get_connection_status`, then `get_capabilities` and `get_career_snapshot`.
+In the VAB, use `get_editor_craft`, `get_part_details` and `analyze_craft`; in
+flight, use `get_vessel_telemetry` and `get_flight_events`.
 
-## Что реализовано
+## Implemented features
 
-- Карьера: деньги, наука, репутация, confidence и unlock credit при доступном RP-1 API.
-- Дерево технологий: родители, стоимость, фактический R&D state; отдельно очередь RP-1.
-- Каталог деталей, конфигурации RealFuels, топливо, кривые Isp, TestFlight-рейтинги из конфигов, модули баков.
-- Действующие/предложенные контракты: дерево параметров, текущее выполнение, известные численные критерии.
-- RP-1: LC (массовый диапазон, размеры, GSE, персонал), программы, tooling.
-- VAB/SPH: фактическая сборка, родительские связи, теги, ресурсы, модули, двигатели и события ступеней.
-- Полёт: орбита, полная/горизонтальная/вертикальная скорость, статическое и динамическое давление, тяга. Переходы состояния двигателя и стейджинг записываются на физическом тике.
-- SQLite-запись телеметрии по явному вызову `start_flight_recording`; без записи фонового сетевого опроса нет.
-- Расчёты стартового TWR, проверка массы для LC, сравнение явно заданных вариантов ступеней по формуле Циолковского.
+- Career: funds, science, reputation, confidence and unlock credit when the RP-1
+  API provides them.
+- Technology tree: parents, costs and actual R&D state; the RP-1 queue is separate.
+- Part catalog, RealFuels configurations, fuels, Isp curves, TestFlight ratings
+  from configuration files and tank modules.
+- Active/offered contracts: parameter tree, current completion state and known
+  numerical criteria.
+- RP-1: launch complexes (mass range, dimensions, GSE and personnel), programs
+  and tooling.
+- VAB/SPH: actual craft, parent relationships, tags, resources, modules, engines
+  and staging events.
+- Flight: orbit, total/horizontal/vertical speed, static and dynamic pressure,
+  and thrust. Engine state transitions and staging are recorded on physics ticks.
+- SQLite telemetry recording through an explicit `start_flight_recording` call;
+  there is no background network polling when recording is inactive.
+- Launch TWR calculations, launch-complex mass checks and comparisons of
+  explicitly specified stage variants using the Tsiolkovsky equation.
 
-Все игровые операции — чтение. Нет команд запуска, стейджинга, покупки, исследования или изменения корабля. `available` в каталоге означает известную доступность технологии; оплату и дополнительные ограничения нужно проверять отдельно по `purchased` и предупреждениям.
+All game operations are read-only. There are no commands to launch, stage,
+purchase, research or modify a craft. In the catalog, `available` means known
+technology availability; check `purchased` and warnings separately for payment
+and additional restrictions.
 
-## Производительность
+## Performance
 
-- HTTP обслуживает готовые байты JSON вне Unity thread. Игровые объекты никогда не передаются в сетевой поток.
-- Отдельный поток сериализации. Очередь коалесцирует обновления: максимум один ожидающий снимок каждого документа.
-- Коллекторы разбиты на части/конфигурации/технологии. Общий мягкий бюджет — 2 мс/кадр; отдельный вызов API может превысить бюджет, поэтому публикуется `max_job_step_ms`.
-- Редактор обновляется по событию с debounce 300 мс. Снимок отбрасывается, если корабль менялся во время сбора.
-- Каталоги кэшируются, инвалидируются покупкой/исследованием, дополнительно обновляются раз в минуту вне полёта.
-- Телеметрия 5 Гц, медленные данные раз в 5 секунд. Проверка переходов двигателя — короткий цикл по кэшированным двигателям, без строковых аллокаций на каждом тике.
-- HTTP: 4 одновременных запроса, ограничение частоты, ETag/304, пагинация каталогов до 100 записей. История событий ограничена 1000 элементами.
-- Каждая сцена/игра/активный аппарат имеет epoch. Устаревшие результаты не публикуются после переключения.
+- HTTP serves prepared JSON bytes outside the Unity thread. Game objects are
+  never passed to the network thread.
+- Serialization runs on a separate thread. The queue coalesces updates, keeping
+  at most one pending snapshot per document.
+- Collectors are split into part/configuration/technology jobs. The shared soft
+  budget is 2 ms/frame; an individual API call may exceed it, so
+  `max_job_step_ms` is exposed.
+- Editor updates are event-driven with a 300 ms debounce. A snapshot is discarded
+  if the craft changes during collection.
+- Catalogs are cached, invalidated on purchase/research and additionally refreshed
+  once per minute outside flight.
+- Telemetry updates at 5 Hz; slow data updates every 5 seconds. Engine-transition
+  checks use a short loop over cached engines without per-tick string allocations.
+- HTTP supports 4 concurrent requests, rate limiting, ETag/304 and catalog pages
+  of up to 100 records. Event history is limited to 1,000 entries.
+- Each scene/game/active vessel has an epoch. Stale results are not published
+  after switching.
 
-Для проверки нагрузки используй `get_bridge_performance`: `max_update_ms`, `max_job_step_ms`, очередь задач и ошибки. Эти значения измеряются в твоей реальной игре; отсутствие заметного влияния на FPS не заявляется до такого замера.
+Use `get_bridge_performance` to inspect `max_update_ms`, `max_job_step_ms`, the job
+queue and errors. These values are measured in your actual game; no claim of
+negligible FPS impact is made without those measurements.
 
-## Семантика и ограничения 0.1
+## Semantics and limitations in 0.1
 
-- Единицы SI. Количество ресурсов сохраняется в игровых единицах, плотность — кг/ед. `surface_speed_m_s` включает вертикальную составляющую; горизонтальная скорость — отдельное поле.
-- `null` и предупреждение означают неизвестное/недоступное значение, а не ноль.
-- Адаптеры RP-1/RealFuels используют кэшируемую рефлексию конкретных известных полей. Другие версии могут дать неполное покрытие; это видно в capabilities, warnings и событиях ошибок.
-- Неизвестные выражения Contract Configurator не вычисляются заново; выдаются тип, текст, состояние и поддержанные критерии. Мод не генерирует новые контракты ради чтения.
-- Стоимость и масса процедурных баков зависят от конфигурации: базовый каталог не заменяет измерение в редакторе.
-- Полная аэродинамическая оптимизация, автоматическая генерация кораблей и достоверный расчёт произвольных многодвигательных схем с crossfeed не входят в 0.1. `inverseStage` описывает события, а не готовое распределение топлива по полётным ступеням. Приближённый delta-v не выдаётся за точный.
-- Тяга у земли из каталога вычисляется по кривой Isp; фактическая тяга в полёте передаётся отдельно.
-- Каталоги собираются постепенно. `not_ready` сразу после загрузки — нормальное состояние; готовность видна в health/performance.
+- SI units are used. Resource quantities remain in game units; density is kg/unit.
+  `surface_speed_m_s` includes the vertical component; horizontal speed is a
+  separate field.
+- `null` and a warning indicate an unknown/unavailable value, not zero.
+- RP-1/RealFuels adapters use cached reflection for specific known fields. Other
+  versions may have incomplete coverage, visible through capabilities, warnings
+  and error events.
+- Unknown Contract Configurator expressions are not reevaluated. Type, text,
+  state and supported criteria are returned. The mod does not generate new
+  contracts to inspect them.
+- Procedural tank cost and mass depend on configuration: the base catalog does
+  not replace measurements in the editor.
+- Full aerodynamic optimization, automatic craft generation and reliable
+  calculations for arbitrary multi-engine crossfeed layouts are outside 0.1.
+  `inverseStage` describes events, not a ready-made allocation of fuel to flight
+  stages. Approximate delta-v is not presented as exact.
+- Catalog sea-level thrust is calculated from the Isp curve; actual in-flight
+  thrust is reported separately.
+- Catalogs are collected incrementally. `not_ready` immediately after loading is
+  normal; readiness is visible in health/performance.
 
-## Исходники
+## Source layout
 
-Открой `KSPAssistantBridge.sln` в Rider. `src/KspPlugin` — игровой плагин (`BridgeAddon.cs`, сборщики и адаптеры), `src/KSPAssistantBridge.Core` — независимый HTTP/кэш/JSON. `mcp_server/src/ksp_assistant` — MCP-сервер и анализ. `tests` и `mcp_server/tests` — проверки. `scripts` — сборка, установка и диагностика.
+Open `KSPAssistantBridge.sln` in Rider. `src/KspPlugin` contains the game plugin
+(`BridgeAddon.cs`, collectors and adapters); `src/KSPAssistantBridge.Core`
+contains the independent HTTP/cache/JSON layer. `mcp_server/src/ksp_assistant`
+contains the MCP server and analysis. Tests are in `tests` and `mcp_server/tests`.
+Build, installation and diagnostic tools are in `scripts`.
 
-`settings.local.json`, история SQLite, `.venv` и `dist` исключены из Git. Токен хранится только в приватной локальной конфигурации и установленном моде. Исходники подготовлены для отдельного репозитория `belpyro/KSPAssistantBridge`.
+`settings.local.json`, SQLite history, `.venv` and `dist` are excluded from Git.
+The token is stored only in private local configuration and the installed mod.
+The source is prepared for the standalone `belpyro/KSPAssistantBridge` repository.
 
-Опциональный `exportSnapshots = True` сохраняет атомарные JSON-снимки в `PluginData/snapshots` в фоновом потоке; для штатного HTTP-подключения он выключен. Это файловый резерв для диагностики, а не дополнительный опрос игры.
+The optional `exportSnapshots = True` setting writes atomic JSON snapshots to
+`PluginData/snapshots` on a background thread; it is disabled for normal HTTP
+connections. This is a file-based diagnostic fallback, not extra game polling.
 
-## Сборка и тесты
+## Building and tests
 
 ```sh
 python3 scripts/build.py --ksp-root '/path/to/Kerbal Space Program'
@@ -98,50 +169,55 @@ python3 scripts/test.py
 python3 scripts/package.py
 ```
 
-Нужны Mono/mcs, Python 3.12+ и собственные DLL KSP в `*_Data/Managed` либо `KSP.app/Contents/Resources/Data/Managed`. Выпуск содержит только DLL нашего проекта; игровые DLL не распространяются. Дополнительно приложены SDK-проекты `net48` для IDE/сборки с `KspManaged`.
+Requirements: Mono/mcs, Python 3.12+ and your own KSP DLLs in `*_Data/Managed` or
+`KSP.app/Contents/Resources/Data/Managed`. Releases contain only this project's
+DLLs; game DLLs are not distributed. SDK-style `net48` projects are also supplied
+for IDE/build use with `KspManaged`.
 
-Тесты запускают настоящий C# HTTP-сервер, проверяют JSON, авторизацию, пагинацию, кэш и смену epoch, затем подключают настоящий MCP-клиент по stdio. Игровые адаптеры компилируются против KSP, но конечную проверку с RP-1 нужно провести в игре.
+Tests run the real C# HTTP server, check JSON, authorization, pagination, caching
+and epoch changes, then connect a real MCP client over stdio. Game adapters are
+compiled against KSP, but final RP-1 integration must be checked in the game.
 
-Официальная настройка MCP в Codex: https://developers.openai.com/codex/mcp
+Official Codex MCP configuration documentation: https://developers.openai.com/codex/mcp
 
-## Пакет релиза и метаданные CKAN
+## Release packages and CKAN metadata
 
-`release.json` задаёт версию 0.1.2, совместимость с KSP 1.12.5, зависимости
-и точный список файлов пакета. После успешной сборки автоматически запускается
-`scripts/package.py`. Результат:
+`release.json` defines version 0.1.2, KSP 1.12.5 compatibility, dependencies
+and the exact list of packaged files. A successful build automatically runs
+`scripts/package.py`. Its outputs are:
 
 - `dist/KSPAssistantBridge-0.1.2.zip`
 - `dist/KSPAssistantBridge-0.1.2.zip.sha256`
 - `dist/KSPAssistantBridge-0.1.2.ckan`
 - `dist/KSPAssistantBridge.version`
 
-CKAN устанавливает только каталог `GameData/KSPAssistantBridge` из ZIP. В него входят
-собственные DLL, ресурсы, файл версии, README и лицензия MIT. Библиотеки игры
-и сторонних модов, рабочие настройки, сохранения и резервные копии исключены.
-`NetKAN/KSPAssistantBridge.netkan` подготовлен для GitHub Releases; наличие этого
-файла само по себе не добавляет мод в общий каталог CKAN. Ссылки метаданных
-рассчитаны на тег `v0.1.2` и станут доступны после публикации релиза.
+CKAN installs only `GameData/KSPAssistantBridge` from the ZIP. It contains this mod's DLLs,
+resources, version file, README and MIT license. Game and third-party mod
+libraries, working settings, saves and backups are excluded.
+`NetKAN/KSPAssistantBridge.netkan` is prepared for GitHub Releases; its presence alone
+does not add the mod to the public CKAN catalog. Metadata URLs use the
+`v0.1.2` release tag and are available once that release is published.
 
-После изменения `release.json` обновите исходные метаданные перед сборкой:
+After changing `release.json`, synchronize source metadata before building:
 
 ```sh
 python3 scripts/package.py --sync-metadata
 ```
 
-CKAN устанавливает игровой плагин. Python MCP-сервер устанавливается отдельно
-из исходников этого репозитория по инструкции выше. `Install.cmd` и
-`install-windows.ps1` находятся в корне ZIP для необязательной ручной настройки
-Windows/LAN; CKAN их не запускает и не меняет правила сети.
+CKAN installs the game plugin. Install the Python MCP server separately from
+this repository's source using the instructions above. `Install.cmd` and
+`install-windows.ps1` are at the ZIP root for optional manual Windows/LAN setup;
+CKAN does not run them or change network rules.
 
 ## CI/CD
 
-`.github/workflows/ci.yml` запускается при push, pull request и вручную.
-Среда — GitHub-hosted Ubuntu 24.04, Python 3.12 и Mono/.NET Framework 4.8.
-Официальные Actions закреплены по проверенным SHA коммитов. Публичные API
-KSP, зависимости модов и схемы CKAN закреплены по SHA-256 в `ci.json`.
-Приватные DLL игры и персональный токен для сборки не требуются.
+`.github/workflows/ci.yml` runs on pushes, pull requests and manual workflow
+runs. It uses GitHub-hosted Ubuntu 24.04, Python 3.12 and Mono/.NET Framework
+4.8 references. Official Actions are pinned to verified commit SHAs. Public KSP
+API archives, mod dependencies and CKAN schemas are pinned by SHA-256 in `ci.json`.
+No private game DLLs or personal access token are required for the build.
 
-Для локального повторения установите Mono (`mcs`, `mono`, `monodis`) и выполните:
+To run the same pipeline locally, install Mono (`mcs`, `mono`, `monodis`) and run:
 
 ```sh
 python3 -m pip install -r requirements-ci.txt
@@ -149,16 +225,16 @@ python3 -m pip install -c mcp_server/requirements.lock -e './mcp_server[test]'
 python3 scripts/ci.py check
 ```
 
-Пайплайн заново создаёт `dist/`, запускает доступные без настоящей игры
-проверки, валидирует метаданные и состав ZIP, записывает `dist/ci-report.json`.
-В отчёте отдельно перечислены интеграционные проверки, требующие настоящих
-KSP/Unity. Артефакт Actions содержит ZIP, SHA-256, `.ckan`, `.version` и отчёт.
+The pipeline recreates `dist/`, runs checks that do not require a live game,
+validates metadata and ZIP contents, and writes `dist/ci-report.json`. The report
+separately lists integration checks that require real KSP/Unity. The Actions
+artifact contains the ZIP, SHA-256 file, `.ckan`, `.version` and report.
 
-Для выпуска обновите версию в `release.json` и атрибутах сборки, выполните
-`python3 scripts/package.py --sync-metadata`, сохраните изменения коммитом
-и отправьте соответствующий тег `vX.Y.Z`. Тег должен точно совпадать с версией
-в манифесте. Публикация разрешена только после успешной сборки по push тега
-в соответствующий репозиторий `belpyro`; PR, форки и ручная проверка не публикуют
-релиз. Сначала создаётся draft, затем проверяются хеши всех загруженных файлов,
-и только после этого релиз становится публичным. Повторный запуск может
-восстановить draft, но не заменяет файлы существующего публичного релиза.
+To release, update `release.json` and assembly versions, synchronize metadata
+with `python3 scripts/package.py --sync-metadata`, commit the changes and push
+a matching `vX.Y.Z` tag. The tag must exactly match the manifest version.
+Publication requires a successful build triggered by a tag push to this mod's
+`belpyro` repository; PRs, forks and manual checks do not publish releases.
+A draft is created first, all uploaded file hashes are checked, and only then
+is the release made public. Retries may repair a draft but never replace files
+in an existing public release.
