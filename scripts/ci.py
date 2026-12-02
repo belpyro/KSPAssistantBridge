@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -277,15 +278,20 @@ def check_pipeline():
     print(json.dumps(report, indent=2))
 
 
-def find_release(repository, tag):
+def find_release(repository, tag, attempts=1):
     # The tag endpoint only returns published releases; drafts need the release list.
-    pages = json.loads(execute(["gh", "api", "--paginate", "--slurp",
-                                "repos/" + repository + "/releases?per_page=100"],
-                               capture=True, timeout=60).stdout)
-    matching = [release for page in pages for release in page if release["tag_name"] == tag]
-    if len(matching) > 1:
-        raise ValueError("Multiple releases use the requested tag: " + tag)
-    return matching[0] if matching else None
+    for attempt in range(attempts):
+        pages = json.loads(execute(["gh", "api", "--paginate", "--slurp",
+                                   "repos/" + repository + "/releases?per_page=100"],
+                                  capture=True, timeout=60).stdout)
+        matching = [release for page in pages for release in page if release["tag_name"] == tag]
+        if len(matching) > 1:
+            raise ValueError("Multiple releases use the requested tag: " + tag)
+        if matching:
+            return matching[0]
+        if attempt + 1 < attempts:
+            time.sleep(min(2 ** attempt, 16))
+    return None
 
 
 def publish_release(tag):
@@ -306,7 +312,8 @@ def publish_release(tag):
     if release is None:
         execute(["gh", "release", "create", tag, *assets, "--repo", repository, "--verify-tag", "--draft",
                  "--title", manifest["name"] + " " + manifest["version"], "--notes-file", notes_path])
-        release = find_release(repository, tag)
+        # A newly created draft may take a few seconds to appear in the list API.
+        release = find_release(repository, tag, attempts=6)
         if release is None:
             raise RuntimeError("Created draft release was not found: " + tag)
     elif release["draft"]:

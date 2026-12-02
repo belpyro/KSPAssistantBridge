@@ -35,16 +35,20 @@ class ReleasePipelineTests(unittest.TestCase):
                     remote_release = {"id": 42, "tag_name": tag, "draft": scenario != "published", "assets": remote}
                     commands = []
                     created = False
+                    draft_reads = 0
 
                     def fake_execute(arguments, **settings):
-                        nonlocal created
+                        nonlocal created, draft_reads
                         command = [str(argument) for argument in arguments]
                         commands.append(command)
                         body = ""
                         if command[:2] == ["gh", "api"]:
                             endpoint = command[-1]
                             if endpoint.endswith("/releases?per_page=100"):
-                                body = json.dumps([[] if scenario == "new_draft" and not created else [remote_release]])
+                                if created:
+                                    draft_reads += 1
+                                visible = scenario != "new_draft" or (created and draft_reads >= 3)
+                                body = json.dumps([[remote_release] if visible else []])
                             elif endpoint.endswith("/releases/42"):
                                 body = json.dumps(remote_release)
                             else:
@@ -54,12 +58,14 @@ class ReleasePipelineTests(unittest.TestCase):
                         return subprocess.CompletedProcess(command, 0, stdout=body, stderr="")
 
                     with mock.patch.dict(ci.os.environ, environment), mock.patch.object(ci, "prepare_dependencies", return_value={}), \
-                            mock.patch.object(ci, "verify_assets"), mock.patch.object(ci, "execute", side_effect=fake_execute):
+                            mock.patch.object(ci, "verify_assets"), mock.patch.object(ci, "execute", side_effect=fake_execute), \
+                            mock.patch.object(ci.time, "sleep") as wait:
                         if corrupted:
                             with self.assertRaisesRegex(ValueError, "Uploaded release asset verification failed"):
                                 ci.publish_release(tag)
                         else:
                             ci.publish_release(tag)
+                    self.assertEqual([mock.call(1), mock.call(2)] if scenario == "new_draft" else [], wait.call_args_list)
                     self.assertEqual(scenario == "new_draft", any(
                         command[:3] == ["gh", "release", "create"] and "--draft" in command for command in commands))
                     self.assertEqual(scenario == "existing_draft", any(
