@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <KspRoot Condition="'$(KspRoot)' == '' and '$(KSP_ROOT)' != ''">$(KSP_ROOT)</KspRoot>
+    <KspManaged Condition="'$(KspManaged)' == '' and Exists('$(KspRoot)/KSP_x64_Data/Managed/Assembly-CSharp.dll')">$(KspRoot)/KSP_x64_Data/Managed</KspManaged>
+    <KspManaged Condition="'$(KspManaged)' == '' and Exists('$(KspRoot)/KSP.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll')">$(KspRoot)/KSP.app/Contents/Resources/Data/Managed</KspManaged>
+    <KspManaged Condition="'$(KspManaged)' == '' and Exists('$(HOME)/Library/Application Support/Steam/steamapps/common/Kerbal Space Program/KSP.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll')">$(HOME)/Library/Application Support/Steam/steamapps/common/Kerbal Space Program/KSP.app/Contents/Resources/Data/Managed</KspManaged>
+    <FrameworkPathOverride Condition="'$(FrameworkPathOverride)' == '' and Exists('/Library/Frameworks/Mono.framework/Versions/Current/lib/mono/4.8-api/mscorlib.dll')">/Library/Frameworks/Mono.framework/Versions/Current/lib/mono/4.8-api</FrameworkPathOverride>
+  </PropertyGroup>
+</Project>

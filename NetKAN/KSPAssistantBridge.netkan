@@ -1,0 +1,40 @@
+{
+  "name": "KSP Assistant Bridge",
+  "author": "belpyro",
+  "abstract": "Read-only KSP snapshots over HTTP, with an external MCP companion.",
+  "description": "Read-only KSP snapshots over HTTP, with an external MCP companion. Tested with KSP 1.12.5. CKAN installs the game plugin only. Install the external Python MCP companion from the source repository; LAN URL reservation and firewall setup are optional manual Windows installer steps.",
+  "identifier": "KSPAssistantBridge",
+  "license": "MIT",
+  "tags": [
+    "plugin",
+    "information"
+  ],
+  "ksp_version": "1.12.5",
+  "spec_version": "v1.26",
+  "ksp_version_strict": true,
+  "release_status": "stable",
+  "resources": {
+    "homepage": "https://github.com/belpyro/KSPAssistantBridge",
+    "repository": "https://github.com/belpyro/KSPAssistantBridge",
+    "bugtracker": "https://github.com/belpyro/KSPAssistantBridge/issues"
+  },
+  "install": [
+    {
+      "file": "GameData/KSPAssistantBridge",
+      "install_to": "GameData"
+    }
+  ],
+  "suggests": [
+    {
+      "name": "RP-1"
+    },
+    {
+      "name": "RealFuels"
+    }
+  ],
+  "$kref": "#/ckan/github/belpyro/KSPAssistantBridge/asset_match/^KSPAssistantBridge-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip$",
+  "$vref": "#/ckan/ksp-avc",
+  "x_netkan_github": {
+    "prereleases": false
+  }
+}

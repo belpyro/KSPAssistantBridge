@@ -1,0 +1,44 @@
+{
+  "identifier": "KSPAssistantBridge",
+  "name": "KSP Assistant Bridge",
+  "version": "0.1.2",
+  "author": "belpyro",
+  "license": "MIT",
+  "ksp_version": "1.12.5",
+  "abstract": "Read-only KSP snapshots over HTTP, with an external MCP companion.",
+  "description": "Read-only KSP snapshots over HTTP, with an external MCP companion. Tested with KSP 1.12.5. CKAN installs the game plugin only. Install the external Python MCP companion from the source repository; LAN URL reservation and firewall setup are optional manual Windows installer steps.",
+  "tags": [
+    "plugin",
+    "information"
+  ],
+  "plugins": [
+    "KSPAssistantBridge.dll",
+    "KSPAssistantBridge.Core.dll"
+  ],
+  "resources": [
+    "PluginData/settings.example.cfg",
+    "KSPAssistantBridge.version"
+  ],
+  "documents": [
+    "README.md",
+    "LICENSE"
+  ],
+  "extra_files": [
+    {
+      "source": "scripts/Install.cmd",
+      "destination": "Install.cmd"
+    },
+    {
+      "source": "scripts/install-windows.ps1",
+      "destination": "install-windows.ps1"
+    }
+  ],
+  "suggests": [
+    {
+      "name": "RP-1"
+    },
+    {
+      "name": "RealFuels"
+    }
+  ]
+}

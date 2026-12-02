@@ -1,0 +1,79 @@
+{
+  "downloads": [
+    {
+      "name": "ksp",
+      "url": "https://raw.githubusercontent.com/KSPModdingLibs/KSPLibs/529db6956a70a9e4fc0591382ff0fe4f55d96010/KSP-1.12.5.zip",
+      "sha256": "144a73888645e4ec62af9cc0354d96a3b175bd694f2f463e5699ca391259b033",
+      "format": "zip",
+      "base": "KSP_x64_Data/Managed"
+    },
+    {
+      "name": "ckan_schema",
+      "url": "https://raw.githubusercontent.com/KSP-CKAN/CKAN/c0650d4502b1aa718d6cb1cf68fa7ec1d7fd678b/CKAN.schema",
+      "sha256": "fd7d387f9837abd1b941009301e08738c6d7f258d63e1c0eae1708af3dca7d0a",
+      "format": "file"
+    },
+    {
+      "name": "netkan_schema",
+      "url": "https://raw.githubusercontent.com/KSP-CKAN/CKAN/c0650d4502b1aa718d6cb1cf68fa7ec1d7fd678b/NetKAN.schema",
+      "sha256": "6ace4f972e553adc8f95c6b2bd2736fd9a2b546a0d72002f0670ece459efa68d",
+      "format": "file"
+    }
+  ],
+  "assemblies": [
+    {
+      "output": "KSPAssistantBridge.Core.dll",
+      "sources": [
+        "src/KSPAssistantBridge.Core/*.cs"
+      ],
+      "references": [
+        "framework:System.Runtime.Serialization"
+      ],
+      "version": "0.1.1.0"
+    },
+    {
+      "output": "KSPAssistantBridge.dll",
+      "sources": [
+        "src/KspPlugin/*.cs"
+      ],
+      "references": [
+        "ksp:Assembly-CSharp.dll",
+        "ksp:UnityEngine.dll",
+        "ksp:UnityEngine.CoreModule.dll",
+        "ksp:UnityEngine.IMGUIModule.dll",
+        "ksp:UnityEngine.TextRenderingModule.dll",
+        "ksp:UnityEngine.UI.dll",
+        "ksp:UnityEngine.AnimationModule.dll",
+        "built:KSPAssistantBridge.Core.dll"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "CoreHarness",
+      "sources": [
+        "tests/CoreHarness.cs"
+      ],
+      "references": [
+        "built:KSPAssistantBridge.Core.dll"
+      ],
+      "arguments": [],
+      "options": [],
+      "output": "dist/CoreHarness.exe"
+    },
+    {
+      "name": "mcp_and_analysis",
+      "command": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "mcp_server/tests",
+        "tests/test_engine_start.py"
+      ]
+    }
+  ],
+  "local_integration_checks": [
+    "Live KSP collectors and RP-1 adapters; real telemetry; Windows installer and LAN firewall setup."
+  ]
+}

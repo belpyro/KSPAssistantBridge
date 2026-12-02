@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ksp-assistant-mcp"
+version = "0.1.0"
+description = "Read-only MCP bridge to KSP/RP-1 snapshots and local flight analysis"
+requires-python = ">=3.12"
+dependencies = ["mcp>=1.20,<2", "httpx>=0.28,<0.29"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9", "pytest-asyncio>=0.24,<2"]
+
+[project.scripts]
+ksp-assistant-mcp = "ksp_assistant.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
